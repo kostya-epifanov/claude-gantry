@@ -89,6 +89,31 @@ check "$(body explicit 'a line asking for a break
 and the line after it')"
 assert_rc 0 "$RC" "two trailing spaces asked for the break"
 
+# Thematic breaks. The old pattern made mawk 1.3.4 allocate without limit on any
+# line starting with - * or _, so a plain bullet could exhaust the machine. The
+# cap turns a regression into a failed case; macOS ignores `ulimit -v`, and its
+# awk never had the problem.
+capped() { OUT="$( (ulimit -v 1048576 2>/dev/null; bash "$CHECK" "$1") 2>&1 )"; RC=$?; }
+
+capped "$(body bullet '- a plain bullet with some words in it')"
+assert_rc 0 "$RC" "a bullet is judged within bounded memory"
+
+capped "$(body rules 'Prose above.
+* * *
+Prose between.
+___
+Prose below.
+---')"
+assert_rc 0 "$RC" "a thematic break is structure, with or without spaces"
+
+capped "$(body notrule 'Prose above.
+--')"
+assert_rc 1 "$RC" "two dashes are not a thematic break"
+
+capped "$(body mixedrule 'Prose above.
+-*-')"
+assert_rc 1 "$RC" "mixed characters are not a thematic break"
+
 OUT="$(bash "$CHECK" "$CASE_TMP/nope.md" 2>&1)"; RC=$?
 assert_rc 2 "$RC" "a missing file is a usage error"
 

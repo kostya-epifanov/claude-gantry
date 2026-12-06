@@ -41,6 +41,15 @@ else
 fi
 
 printf '%s\n' "$body" | awk '
+  # A thematic break: three or more of one of - * _, spaces between them allowed.
+  # Spelled without a repeated group on purpose. mawk 1.3.4 (the default awk on
+  # Debian and Ubuntu) allocates memory without limit matching /([ \t]*x){2,}/,
+  # and awk has no backreferences, so `\1` never meant "the same character".
+  function is_rule(s) {
+    if (s !~ /^ {0,3}[-*_]/) return 0
+    gsub(/[ \t]/, "", s)
+    return (length(s) >= 3 && (s ~ /^-+$/ || s ~ /^\*+$/ || s ~ /^_+$/))
+  }
   function classify(s,   t) {
     # Strip blockquote markers first: a quoted list is a list.
     t = s
@@ -49,7 +58,7 @@ printf '%s\n' "$body" | awk '
     if (t ~ /^ {0,3}(```|~~~)/)              return "fence"
     if (t ~ /^ {0,3}#{1,6}[ \t]/)            return "structure"   # heading
     if (t ~ /^[ \t]*\|/)                     return "structure"   # table row
-    if (t ~ /^ {0,3}([-*_])([ \t]*\1){2,}[ \t]*$/) return "structure"  # rule
+    if (is_rule(t))                          return "structure"   # rule
     if (t ~ /^ {0,3}</)                      return "structure"   # raw HTML
     if (t ~ /^(Risk level|Floor|Lenses|Blast radius):/) return "structure"  # the ## Risk block
     if (t ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/) return "item"
