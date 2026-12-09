@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.10.2
+
+Patch: no new skill or flag. #77, merged directly, and integration PRs #67, #69, #71, #73 and #76 (#66, #68, #70, #72, #74, #75).
+
 - **`scripts/check_pr_body.sh` no longer exhausts memory under mawk.** Its thematic-break pattern used a repeated group, which makes mawk 1.3.4 (the default awk on Debian and Ubuntu) allocate without limit on any line starting with `-`, `*` or `_`. One ordinary bullet list took an awk process to 23.8 GB and the machine down with it. The pattern also relied on a `\1` backreference, which awk does not define. Both are replaced by a small `is_rule()` function. Tested in `tests/cases/check_pr_body.sh`.
 - **A guard-blocked review is no longer recorded as clean** (BASE-459). `lib/detect_stage.sh` reports `REVIEW:partial` when `review.md`'s `## Address now` is `None.` but a header line reads `Guard blocks: <text>` (`none`/empty and the same words in a body section do not count); it routes to ship like `clean`. `gantry:ship` quotes the line under `## Not proven by this run` when the review is current, and both drivers and `gantry:review --fix` treat `partial` as nothing-to-fix while reporting reduced coverage. Tested in `tests/cases/stage_phases.sh`.
 - **`lib/risk_floor.sh` understands `**/<name>` floor keys** (BASE-371). A key such as `**/pyproject.toml` or `**/conftest.py` used to be compared as an exact path and never matched, so ship floored `bot/pyproject.toml` lower than CI's pr-risk check and wrote a `Risk level:` CI rejected. `**/<name>` now matches `<name>` at the repo root or at any depth, in both the lens matcher and the lens-file floor, so `FILE:` lines, `FLOOR:`, the lens trigger and `## Guarded changes` agree with CI. Documented in the script header, `skills/review/SKILL.md` and `docs/SKILLS.md`. Tested in `tests/cases/risk_floor.sh`.
